@@ -2,10 +2,26 @@
 import React, { useState } from "react";
 
 const sports = [
-  { name: "Football", icon: "bi-dribbble", image: "https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=700" },
-  { name: "Cricket", icon: "bi-trophy", image: "https://images.unsplash.com/photo-1531415074968-036ba1b575da?w=700" },
-  { name: "Badminton", icon: "bi-lightning", image: "https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?w=700" },
-  { name: "Basketball", icon: "bi-basket2", image: "https://images.unsplash.com/photo-1546519638-68e109498ffc?w=700" }
+  {
+    name: "Football",
+    icon: "bi-dribbble",
+    image: "https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=700"
+  },
+  {
+    name: "Cricket",
+    icon: "bi-trophy",
+    image: "https://images.unsplash.com/photo-1531415074968-036ba1b575da?w=700"
+  },
+  {
+    name: "Badminton",
+    icon: "bi-lightning",
+    image: "https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?w=700"
+  },
+  {
+    name: "Basketball",
+    icon: "bi-basket2",
+    image: "https://images.unsplash.com/photo-1546519638-68e109498ffc?w=700"
+  }
 ];
 
 const venues = [
@@ -15,7 +31,7 @@ const venues = [
     sport: "Football",
     price: 800,
     rating: "4.8",
-    image: "https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=700"
+    image: sports[0].image
   },
   {
     name: "Champions Cricket Ground",
@@ -23,7 +39,7 @@ const venues = [
     sport: "Cricket",
     price: 1200,
     rating: "4.7",
-    image: "https://images.unsplash.com/photo-1531415074968-036ba1b575da?w=700"
+    image: sports[1].image
   },
   {
     name: "Smash Badminton Club",
@@ -31,75 +47,217 @@ const venues = [
     sport: "Badminton",
     price: 500,
     rating: "4.9",
-    image: "https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?w=700"
+    image: sports[2].image
+  },
+  {
+    name: "City Basketball Court",
+    location: "Nagpur, Maharashtra",
+    sport: "Basketball",
+    price: 600,
+    rating: "4.6",
+    image: sports[3].image
   }
 ];
+
+const emptyBooking = {
+  name: "",
+  phone: "",
+  date: "",
+  time: ""
+};
+
+const emptyOwner = {
+  owner: "",
+  venue: "",
+  phone: "",
+  location: "",
+  sport: ""
+};
+
+function getToday() {
+  const today = new Date();
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
+
+  return `${today.getFullYear()}-${month}-${day}`;
+}
+
+function validateName(value) {
+  if (!value.trim()) {
+    return "Please enter your name.";
+  }
+
+  if (value.trim().length < 3) {
+    return "Name must contain at least 3 characters.";
+  }
+
+  return "";
+}
+
+function validatePhone(value) {
+  if (!value.trim()) {
+    return "Please enter your contact number.";
+  }
+
+  if (!/^\d{10}$/.test(value.trim())) {
+    return "Enter a valid 10-digit mobile number.";
+  }
+
+  return "";
+}
 
 function App() {
   const [selectedSport, setSelectedSport] = useState("All");
   const [search, setSearch] = useState("");
+
   const [booking, setBooking] = useState(null);
 
-  const [bookingData, setBookingData] = useState({
-    name: "",
-    phone: "",
-    date: "",
-    time: ""
-  });
+  const [bookingData, setBookingData] = useState(emptyBooking);
+  const [ownerData, setOwnerData] = useState(emptyOwner);
 
-  const [ownerData, setOwnerData] = useState({
-    owner: "",
-    venue: "",
-    phone: "",
-    location: "",
-    sport: ""
-  });
+  const [bookingErrors, setBookingErrors] = useState({});
+  const [ownerErrors, setOwnerErrors] = useState({});
 
   const [message, setMessage] = useState("");
 
+  // FILTER VENUES
   const filteredVenues = venues.filter((venue) => {
     const matchesSport =
       selectedSport === "All" || venue.sport === selectedSport;
 
+    const query = search.trim().toLowerCase();
+
     const matchesSearch =
-      venue.name.toLowerCase().includes(search.toLowerCase()) ||
-      venue.location.toLowerCase().includes(search.toLowerCase());
+      venue.name.toLowerCase().includes(query) ||
+      venue.location.toLowerCase().includes(query);
 
     return matchesSport && matchesSearch;
   });
 
-  const handleBooking = (e) => {
-    e.preventDefault();
+  // BOOKING VALIDATION
+  const validateBooking = () => {
+    const errors = {
+      name: validateName(bookingData.name),
 
-    if (!booking) return;
+      phone: validatePhone(bookingData.phone),
+
+      date: !bookingData.date
+        ? "Please select a booking date."
+        : bookingData.date < getToday()
+        ? "Booking date cannot be in the past."
+        : "",
+
+      time: !bookingData.time
+        ? "Please select a preferred time."
+        : ""
+    };
+
+    setBookingErrors(errors);
+
+    return Object.values(errors).every((error) => !error);
+  };
+
+  // OWNER FORM VALIDATION
+  const validateOwner = () => {
+    const errors = {
+      owner: validateName(ownerData.owner),
+
+      venue: !ownerData.venue.trim()
+        ? "Please enter the venue name."
+        : ownerData.venue.trim().length < 3
+        ? "Venue name must contain at least 3 characters."
+        : "",
+
+      phone: validatePhone(ownerData.phone),
+
+      location: !ownerData.location.trim()
+        ? "Please enter the venue location."
+        : ownerData.location.trim().length < 3
+        ? "Location must contain at least 3 characters."
+        : "",
+
+      sport: !ownerData.sport
+        ? "Please select a sport facility."
+        : ""
+    };
+
+    setOwnerErrors(errors);
+
+    return Object.values(errors).every((error) => !error);
+  };
+
+  // UPDATE BOOKING FIELD
+  const updateBookingField = (field, value) => {
+    setBookingData((previous) => ({
+      ...previous,
+      [field]: value
+    }));
+
+    setBookingErrors((previous) => ({
+      ...previous,
+      [field]: ""
+    }));
+  };
+
+  // UPDATE OWNER FIELD
+  const updateOwnerField = (field, value) => {
+    setOwnerData((previous) => ({
+      ...previous,
+      [field]: value
+    }));
+
+    setOwnerErrors((previous) => ({
+      ...previous,
+      [field]: ""
+    }));
+  };
+
+  // BOOKING SUBMIT
+  const handleBooking = (event) => {
+    event.preventDefault();
+
+    if (!booking || !validateBooking()) {
+      return;
+    }
 
     setMessage(
-      `Booking request submitted for ${booking.name}. This is a demo confirmation.`
+      `Booking request submitted for ${bookingData.name.trim()}. This is a demo confirmation only.`
     );
 
     setBooking(null);
-    setBookingData({
-      name: "",
-      phone: "",
-      date: "",
-      time: ""
-    });
+    setBookingData(emptyBooking);
+    setBookingErrors({});
   };
 
-  const handleOwnerSubmit = (e) => {
-    e.preventDefault();
+  // OWNER SUBMIT
+  const handleOwnerSubmit = (event) => {
+    event.preventDefault();
+
+    if (!validateOwner()) {
+      return;
+    }
 
     setMessage(
-      `Thank you ${ownerData.owner}! Your venue registration request has been received in this demo.`
+      `Thank you ${ownerData.owner.trim()}! Your venue registration request has been received in this demo.`
     );
 
-    setOwnerData({
-      owner: "",
-      venue: "",
-      phone: "",
-      location: "",
-      sport: ""
-    });
+    setOwnerData(emptyOwner);
+    setOwnerErrors({});
+  };
+
+  // OPEN BOOKING MODAL
+  const openBooking = (venue) => {
+    setBooking(venue);
+    setBookingData(emptyBooking);
+    setBookingErrors({});
+    setMessage("");
+  };
+
+  // CLOSE BOOKING MODAL
+  const closeBooking = () => {
+    setBooking(null);
+    setBookingData(emptyBooking);
+    setBookingErrors({});
   };
 
   return (
@@ -116,6 +274,7 @@ function App() {
             type="button"
             data-bs-toggle="collapse"
             data-bs-target="#navbarContent"
+            aria-label="Toggle navigation"
           >
             <span className="navbar-toggler-icon"></span>
           </button>
@@ -125,19 +284,21 @@ function App() {
               <li className="nav-item">
                 <a className="nav-link" href="#home">Home</a>
               </li>
+
               <li className="nav-item">
                 <a className="nav-link" href="#sports">Sports</a>
               </li>
+
               <li className="nav-item">
                 <a className="nav-link" href="#venues">Explore Venues</a>
               </li>
+
               <li className="nav-item">
                 <a className="nav-link" href="#owners">For Owners</a>
               </li>
+
               <li className="nav-item">
-                <a className="btn btn-green" href="#venues">
-                  Book Now
-                </a>
+                <a className="btn btn-green" href="#venues">Book Now</a>
               </li>
             </ul>
           </div>
@@ -148,6 +309,7 @@ function App() {
       <section className="hero-section" id="home">
         <div className="container">
           <div className="row align-items-center">
+
             <div className="col-lg-7">
               <span className="hero-label">
                 <i className="bi bi-lightning-charge-fill"></i>
@@ -181,10 +343,12 @@ function App() {
                   <h3>Multiple</h3>
                   <p>Sports Categories</p>
                 </div>
+
                 <div>
                   <h3>Easy</h3>
                   <p>Booking Process</p>
                 </div>
+
                 <div>
                   <h3>One</h3>
                   <p>Sports Platform</p>
@@ -198,12 +362,14 @@ function App() {
                   src="https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=1000"
                   alt="Football turf"
                 />
+
                 <div className="image-tag">
                   <i className="bi bi-geo-alt-fill"></i>
                   Find Your Playing Ground
                 </div>
               </div>
             </div>
+
           </div>
         </div>
       </section>
@@ -213,13 +379,19 @@ function App() {
         <div className="container">
           <div className="search-box">
             <div className="row g-3 align-items-end">
+
               <div className="col-md-6">
-                <label>Search Location or Venue</label>
+                <label htmlFor="venueSearch">
+                  Search Location or Venue
+                </label>
+
                 <div className="input-group">
                   <span className="input-group-text">
                     <i className="bi bi-geo-alt"></i>
                   </span>
+
                   <input
+                    id="venueSearch"
                     type="text"
                     className="form-control"
                     placeholder="Enter city or venue name"
@@ -230,13 +402,16 @@ function App() {
               </div>
 
               <div className="col-md-4">
-                <label>Select Sport</label>
+                <label htmlFor="sportFilter">Select Sport</label>
+
                 <select
+                  id="sportFilter"
                   className="form-select"
                   value={selectedSport}
                   onChange={(e) => setSelectedSport(e.target.value)}
                 >
                   <option value="All">All Sports</option>
+
                   {sports.map((sport) => (
                     <option key={sport.name} value={sport.name}>
                       {sport.name}
@@ -250,6 +425,7 @@ function App() {
                   Search
                 </a>
               </div>
+
             </div>
           </div>
         </div>
@@ -258,6 +434,7 @@ function App() {
       {/* SPORTS SECTION */}
       <section className="section-padding" id="sports">
         <div className="container">
+
           <div className="section-heading">
             <span>CHOOSE YOUR SPORT</span>
             <h2>Explore Sports</h2>
@@ -267,31 +444,35 @@ function App() {
           <div className="row g-4">
             {sports.map((sport) => (
               <div className="col-6 col-md-3" key={sport.name}>
-                <div
-                  className="sport-card"
+                <button
+                  type="button"
+                  className="sport-card border-0 p-0 w-100 text-start"
                   onClick={() => {
                     setSelectedSport(sport.name);
-                    document.getElementById("venues").scrollIntoView({
+                    document.getElementById("venues")?.scrollIntoView({
                       behavior: "smooth"
                     });
                   }}
                 >
                   <img src={sport.image} alt={sport.name} />
-                  <div className="sport-overlay">
+
+                  <span className="sport-overlay">
                     <i className={`bi ${sport.icon}`}></i>
                     <h5>{sport.name}</h5>
                     <span>Explore Now →</span>
-                  </div>
-                </div>
+                  </span>
+                </button>
               </div>
             ))}
           </div>
+
         </div>
       </section>
 
       {/* VENUES SECTION */}
       <section className="section-padding venues-section" id="venues">
         <div className="container">
+
           <div className="section-heading">
             <span>FIND YOUR PLAYING SPOT</span>
             <h2>Popular Sports Venues</h2>
@@ -303,19 +484,24 @@ function App() {
               filteredVenues.map((venue) => (
                 <div className="col-md-4" key={venue.name}>
                   <div className="venue-card">
+
                     <div className="venue-image">
                       <img src={venue.image} alt={venue.name} />
+
                       <span className="rating">
-                        <i className="bi bi-star-fill"></i> {venue.rating}
+                        <i className="bi bi-star-fill"></i>
+                        {" "}{venue.rating}
                       </span>
                     </div>
 
                     <div className="venue-content">
                       <span className="sport-badge">{venue.sport}</span>
+
                       <h4>{venue.name}</h4>
+
                       <p>
-                        <i className="bi bi-geo-alt"></i>{" "}
-                        {venue.location}
+                        <i className="bi bi-geo-alt"></i>
+                        {" "}{venue.location}
                       </p>
 
                       <div className="venue-bottom">
@@ -325,23 +511,24 @@ function App() {
                         </div>
 
                         <button
+                          type="button"
                           className="btn btn-green"
-                          onClick={() => {
-                            setBooking(venue);
-                            setMessage("");
-                          }}
+                          onClick={() => openBooking(venue)}
                         >
                           Book Now
                         </button>
                       </div>
                     </div>
+
                   </div>
                 </div>
               ))
             ) : (
               <div className="col-12 text-center">
                 <p>No venues found. Try another search.</p>
+
                 <button
+                  type="button"
                   className="btn btn-green"
                   onClick={() => {
                     setSearch("");
@@ -353,12 +540,14 @@ function App() {
               </div>
             )}
           </div>
+
         </div>
       </section>
 
       {/* HOW IT WORKS */}
       <section className="section-padding">
         <div className="container">
+
           <div className="section-heading">
             <span>SIMPLE PROCESS</span>
             <h2>How SPORTIFY Works</h2>
@@ -380,6 +569,7 @@ function App() {
               </div>
             ))}
           </div>
+
         </div>
       </section>
 
@@ -387,8 +577,12 @@ function App() {
       <section className="owner-section section-padding" id="owners">
         <div className="container">
           <div className="row align-items-center g-5">
+
             <div className="col-lg-6">
-              <span className="owner-label">FOR TURF & SPORTS OWNERS</span>
+              <span className="owner-label">
+                FOR TURF & SPORTS OWNERS
+              </span>
+
               <h2>
                 Own a Turf?
                 <br />
@@ -413,138 +607,207 @@ function App() {
               </a>
             </div>
 
+            {/* OWNER FORM */}
             <div className="col-lg-6" id="owner-form">
               <div className="owner-form">
                 <h3>List Your Sports Venue</h3>
                 <p>Submit your venue details to get started.</p>
 
-                <form onSubmit={handleOwnerSubmit}>
+                <form noValidate onSubmit={handleOwnerSubmit}>
+
                   <input
-                    className="form-control mb-3"
+                    className={`form-control mb-3 ${ownerErrors.owner ? "is-invalid" : ""}`}
                     placeholder="Owner Name"
-                    required
                     value={ownerData.owner}
-                    onChange={(e) => setOwnerData({...ownerData, owner: e.target.value})}
+                    onChange={(e) => updateOwnerField("owner", e.target.value)}
+                    aria-label="Owner Name"
                   />
+                  {ownerErrors.owner && (
+                    <div className="invalid-feedback">{ownerErrors.owner}</div>
+                  )}
 
                   <input
-                    className="form-control mb-3"
+                    className={`form-control mb-3 ${ownerErrors.venue ? "is-invalid" : ""}`}
                     placeholder="Venue / Turf Name"
-                    required
                     value={ownerData.venue}
-                    onChange={(e) => setOwnerData({...ownerData, venue: e.target.value})}
+                    onChange={(e) => updateOwnerField("venue", e.target.value)}
+                    aria-label="Venue / Turf Name"
                   />
+                  {ownerErrors.venue && (
+                    <div className="invalid-feedback">{ownerErrors.venue}</div>
+                  )}
 
                   <input
-                    className="form-control mb-3"
-                    placeholder="Contact Number"
+                    className={`form-control mb-3 ${ownerErrors.phone ? "is-invalid" : ""}`}
                     type="tel"
-                    required
+                    inputMode="numeric"
+                    maxLength="10"
+                    placeholder="Contact Number (10 digits)"
                     value={ownerData.phone}
-                    onChange={(e) => setOwnerData({...ownerData, phone: e.target.value})}
+                    onChange={(e) => updateOwnerField(
+                      "phone",
+                      e.target.value.replace(/\D/g, "").slice(0, 10)
+                    )}
+                    aria-label="Contact Number"
                   />
+                  {ownerErrors.phone && (
+                    <div className="invalid-feedback">{ownerErrors.phone}</div>
+                  )}
 
                   <input
-                    className="form-control mb-3"
+                    className={`form-control mb-3 ${ownerErrors.location ? "is-invalid" : ""}`}
                     placeholder="Venue Location"
-                    required
                     value={ownerData.location}
-                    onChange={(e) => setOwnerData({...ownerData, location: e.target.value})}
+                    onChange={(e) => updateOwnerField("location", e.target.value)}
+                    aria-label="Venue Location"
                   />
+                  {ownerErrors.location && (
+                    <div className="invalid-feedback">{ownerErrors.location}</div>
+                  )}
 
                   <select
-                    className="form-select mb-3"
-                    required
+                    className={`form-select mb-3 ${ownerErrors.sport ? "is-invalid" : ""}`}
                     value={ownerData.sport}
-                    onChange={(e) => setOwnerData({...ownerData, sport: e.target.value})}
+                    onChange={(e) => updateOwnerField("sport", e.target.value)}
+                    aria-label="Select Sport Facility"
                   >
                     <option value="">Select Sport Facility</option>
+
                     {sports.map((sport) => (
-                      <option key={sport.name}>{sport.name}</option>
+                      <option key={sport.name} value={sport.name}>
+                        {sport.name}
+                      </option>
                     ))}
-                    <option>Multiple Sports</option>
+
+                    <option value="Multiple Sports">Multiple Sports</option>
                   </select>
 
-                  <button className="btn btn-green w-100">
+                  {ownerErrors.sport && (
+                    <div className="invalid-feedback">{ownerErrors.sport}</div>
+                  )}
+
+                  <button type="submit" className="btn btn-green w-100">
                     Submit Registration
                   </button>
+
                 </form>
               </div>
             </div>
+
           </div>
         </div>
       </section>
 
-      {/* BOOKING FORM */}
+      {/* BOOKING MODAL */}
       {booking && (
-        <div className="booking-overlay">
-          <div className="booking-modal">
+        <div
+          className="booking-overlay"
+          role="presentation"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) closeBooking();
+          }}
+        >
+          <div
+            className="booking-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="bookingTitle"
+          >
             <button
+              type="button"
               className="close-btn"
-              onClick={() => setBooking(null)}
+              onClick={closeBooking}
               aria-label="Close booking form"
             >
               &times;
             </button>
 
-            <h3>Book Your Venue</h3>
-            <p>{booking.name} · ₹{booking.price}/hour</p>
+            <h3 id="bookingTitle">Book Your Venue</h3>
 
-            <form onSubmit={handleBooking}>
-              <label>Your Name</label>
+            <p>
+              {booking.name} · ₹{booking.price}/hour
+            </p>
+
+            <form noValidate onSubmit={handleBooking}>
+
+              <label htmlFor="bookingName">Your Name</label>
+
               <input
-                className="form-control mb-3"
-                required
+                id="bookingName"
+                className={`form-control mb-3 ${bookingErrors.name ? "is-invalid" : ""}`}
                 value={bookingData.name}
-                onChange={(e) => setBookingData({...bookingData, name: e.target.value})}
+                onChange={(e) => updateBookingField("name", e.target.value)}
                 placeholder="Enter your name"
               />
+              {bookingErrors.name && (
+                <div className="invalid-feedback">{bookingErrors.name}</div>
+              )}
 
-              <label>Contact Number</label>
+              <label htmlFor="bookingPhone">Contact Number</label>
+
               <input
-                className="form-control mb-3"
+                id="bookingPhone"
+                className={`form-control mb-3 ${bookingErrors.phone ? "is-invalid" : ""}`}
                 type="tel"
-                required
+                inputMode="numeric"
+                maxLength="10"
                 value={bookingData.phone}
-                onChange={(e) => setBookingData({...bookingData, phone: e.target.value})}
-                placeholder="Enter contact number"
+                onChange={(e) => updateBookingField(
+                  "phone",
+                  e.target.value.replace(/\D/g, "").slice(0, 10)
+                )}
+                placeholder="Enter 10-digit contact number"
               />
+              {bookingErrors.phone && (
+                <div className="invalid-feedback">{bookingErrors.phone}</div>
+              )}
 
-              <label>Booking Date</label>
+              <label htmlFor="bookingDate">Booking Date</label>
+
               <input
-                className="form-control mb-3"
+                id="bookingDate"
+                className={`form-control mb-3 ${bookingErrors.date ? "is-invalid" : ""}`}
                 type="date"
-                min={new Date().toISOString().split("T")[0]}
-                required
+                min={getToday()}
                 value={bookingData.date}
-                onChange={(e) => setBookingData({...bookingData, date: e.target.value})}
+                onChange={(e) => updateBookingField("date", e.target.value)}
               />
+              {bookingErrors.date && (
+                <div className="invalid-feedback">{bookingErrors.date}</div>
+              )}
 
-              <label>Preferred Time</label>
+              <label htmlFor="bookingTime">Preferred Time</label>
+
               <input
-                className="form-control mb-3"
+                id="bookingTime"
+                className={`form-control mb-3 ${bookingErrors.time ? "is-invalid" : ""}`}
                 type="time"
-                required
                 value={bookingData.time}
-                onChange={(e) => setBookingData({...bookingData, time: e.target.value})}
+                onChange={(e) => updateBookingField("time", e.target.value)}
               />
+              {bookingErrors.time && (
+                <div className="invalid-feedback">{bookingErrors.time}</div>
+              )}
 
-              <button className="btn btn-green w-100">
+              <button type="submit" className="btn btn-green w-100">
                 Submit Booking Request
               </button>
+
             </form>
           </div>
         </div>
       )}
 
-      {/* FEEDBACK MESSAGE */}
+      {/* SUCCESS MESSAGE */}
       {message && (
-        <div className="alert alert-success alert-dismissible fade show message-alert">
+        <div className="alert alert-success alert-dismissible fade show message-alert" role="status">
           {message}
+
           <button
             type="button"
             className="btn-close"
             onClick={() => setMessage("")}
+            aria-label="Close message"
           ></button>
         </div>
       )}
@@ -552,9 +815,14 @@ function App() {
       {/* FOOTER */}
       <footer className="footer">
         <div className="container">
+
           <div className="row g-4">
+
             <div className="col-md-5">
-              <h3><span className="brand-icon">S</span> SPORTIFY</h3>
+              <h3>
+                <span className="brand-icon">S</span> SPORTIFY
+              </h3>
+
               <p>
                 Your game deserves the perfect ground.
                 Discover, connect and book sports venues
@@ -572,9 +840,17 @@ function App() {
 
             <div className="col-md-4">
               <h5>Contact Us</h5>
-              <p><i className="bi bi-envelope"></i> hello@sportify.com</p>
-              <p><i className="bi bi-geo-alt"></i> Nagpur, Maharashtra</p>
+              <p>
+                <i className="bi bi-envelope"></i>
+                {" "}hello@sportify.com
+              </p>
+
+              <p>
+                <i className="bi bi-geo-alt"></i>
+                {" "}Nagpur, Maharashtra
+              </p>
             </div>
+
           </div>
 
           <hr />
@@ -582,6 +858,7 @@ function App() {
           <div className="text-center">
             <p>© 2026 SPORTIFY. All Rights Reserved.</p>
           </div>
+
         </div>
       </footer>
     </>
